@@ -52,6 +52,38 @@
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
         width: 320px;
       }
+      .pay-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 0 24px;
+        border-radius: 24px;
+        background: var(--primary);
+        color: white;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 6px 16px rgba(26, 115, 232, 0.24);
+        transition:
+          background-color 160ms ease,
+          box-shadow 160ms ease,
+          transform 160ms ease;
+      }
+      .pay-button:hover {
+        background: #155fc0;
+        box-shadow: 0 8px 20px rgba(26, 115, 232, 0.32);
+        transform: translateY(-1px);
+      }
+      .pay-button:focus-visible {
+        outline: 3px solid #202124;
+        outline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pay-button {
+          transition: none;
+        }
+      }
 
       /* Dashboard Section */
       #home-screen {
@@ -130,6 +162,7 @@
         </div>
         <img id="qr-img" src="" style="width: 100%; border-radius: 20px" />
         <p style="color: #5f6368">Waiting for payment...</p>
+        <a class="pay-button" href="/pay">Pay now</a>
       </div>
     </div>
 
