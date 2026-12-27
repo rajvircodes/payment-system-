@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Scan to Pay</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #f0f2f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .card {
+        background: white;
+        padding: 40px;
+        border-radius: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="qr-area">
+      <h1>Payment Required</h1>
+      <img id="qr-img" width="300" />
+      <p>Scan to unlock the Dashboard</p>
+    </div>
+
+    <script>
+      const socket = io();
+      fetch("/get-qr")
+        .then((res) => res.json())
+        .then((data) => (document.getElementById("qr-img").src = data.qr));
+
+      socket.on("payment_received", (data) => {
+        // Speak then Redirect
+        const speech = new SpeechSynthesisUtterance(
+          `Received ${data.amount} dollars. Redirecting to Home.`,
+        );
+        window.speechSynthesis.speak(speech);
+
+        setTimeout(() => {
+          window.location.href = "/home"; // Redirect PC to home page
+        }, 1000);
+      });
+    </script>
+  </body>
+</html>

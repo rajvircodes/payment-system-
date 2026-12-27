@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Merchant Soundbox</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      :root {
+        --primary: #1a73e8;
+        --gpay-green: #27ae60;
+        --bg: #f4f7f6;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, sans-serif;
+        background: var(--bg);
+        overflow-x: hidden;
+      }
+
+      /* Initial Overlay */
+      #audio-unlocker {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(26, 115, 232, 0.95);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+        cursor: pointer;
+        text-align: center;
+      }
+
+      /* QR Section */
+      #qr-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        flex-direction: column;
+      }
+      .qr-card {
+        background: white;
+        padding: 30px;
+        border-radius: 32px;
+        text-align: center;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
+        width: 320px;
+      }
+
+      /* Dashboard Section */
+      #home-screen {
+        display: none;
+        padding: 20px;
+        animation: slideIn 0.5s ease-out;
+      }
+      @keyframes slideIn {
+        from {
+          transform: translateY(100%);
+        }
+        to {
+          transform: translateY(0);
+        }
+      }
+
+      .balance-card {
+        background: var(--gpay-green);
+        border-radius: 28px;
+        padding: 25px;
+        color: white;
+        margin-top: 20px;
+      }
+      .bal-amt {
+        font-size: 36px;
+        font-weight: 700;
+        margin: 8px 0 20px;
+      }
+
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        padding-top: 15px;
+        margin-top: 15px;
+      }
+      .services {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin: 30px 0;
+        text-align: center;
+      }
+      .srv-icon {
+        background: white;
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        margin: 0 auto 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        font-size: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="audio-unlocker" onclick="startSystem()">
+      <div style="font-size: 50px">🔔</div>
+      <h2>Click to Start Soundbox</h2>
+      <p>Enables dynamic balance & voice</p>
+    </div>
+
+    <div id="qr-screen">
+      <div class="qr-card">
+        <div
+          style="
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 20px;
+            margin-bottom: 10px;
+          "
+        >
+          AI SOUNDBOX
+        </div>
+        <img id="qr-img" src="" style="width: 100%; border-radius: 20px" />
+        <p style="color: #5f6368">Waiting for payment...</p>
+      </div>
+    </div>
+
+    <div id="home-screen">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        "
+      >
+        <span style="font-size: 24px">≡</span>
+        <b id="payment-status" style="color: var(--gpay-green)"
+          >Payment Received!</b
+        >
+        <span style="font-size: 24px">🔔</span>
+      </div>
+
+      <div class="balance-card">
+        <div style="opacity: 0.8">Total Balance</div>
+        <div class="bal-amt" id="main-balance">$ 25,415.26</div>
+        <div class="stats">
+          <div><small>Income</small><br /><b id="income-val">$ 15,256</b></div>
+          <div style="text-align: right">
+            <small>Expense</small><br /><b>$ 91,530</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="services">
+        <div>
+          <div class="srv-icon">↗</div>
+          <small>Send</small>
+        </div>
+        <div>
+          <div class="srv-icon">⇄</div>
+          <small>Swap</small>
+        </div>
+        <div>
+          <div class="srv-icon">↙</div>
+          <small>Recv</small>
+        </div>
+        <div>
+          <div class="srv-icon">▤</div>
+          <small>Bills</small>
+        </div>
+      </div>
+
+      <center>
+        <button
+          onclick="resetUI()"
+          style="
+            padding: 15px 30px;
+            border-radius: 25px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(26, 115, 232, 0.3);
+          "
+        >
+          Accept Another Payment
+        </button>
+      </center>
+    </div>
+
+    <script>
+      const socket = io();
+
+      // --- DYNAMIC BALANCE LOGIC ---
+      let currentBalance = 25415.26;
+      let currentIncome = 15256.0;
+
+      function updateBalanceDisplay() {
+        // Formats number to currency style: 25,415.26
+        const formatter = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        });
+        document.getElementById("main-balance").innerText =
+          formatter.format(currentBalance);
+        document.getElementById("income-val").innerText =
+          formatter.format(currentIncome);
+      }
+
+      function startSystem() {
+        document.getElementById("audio-unlocker").style.display = "none";
+        const welcome = new SpeechSynthesisUtterance(
+          "System online. Balance synchronized.",
+        );
+        window.speechSynthesis.speak(welcome);
+      }
+
+      fetch("/get-qr")
+        .then((res) => res.json())
+        .then((data) => {
+          document.getElementById("qr-img").src = data.qr;
+        });
+
+      socket.on("payment_received", (data) => {
+        window.speechSynthesis.cancel();
+
+        const receivedAmount = parseFloat(data.amount);
+
+        // MATH: Update the variables
+        currentBalance += receivedAmount;
+        currentIncome += receivedAmount;
+
+        const text = `${receivedAmount} dollars received on Google Pay`;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+
+        utterance.onend = function () {
+          // UI: Update the display and switch screens
+          updateBalanceDisplay();
+          document.getElementById("qr-screen").style.display = "none";
+          document.getElementById("home-screen").style.display = "block";
+        };
+
+        window.speechSynthesis.speak(utterance);
+      });
+
+      function resetUI() {
+        document.getElementById("qr-screen").style.display = "flex";
+        document.getElementById("home-screen").style.display = "none";
+      }
+    </script>
+  </body>
+</html>

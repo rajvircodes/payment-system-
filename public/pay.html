@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Paying Money</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      :root {
+        --gpay-green: #27ae60;
+        --text-dark: #202124;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, sans-serif;
+        background: white;
+        color: var(--text-dark);
+        height: 100vh;
+        overflow: hidden;
+      }
+      .header {
+        padding: 40px 20px 20px;
+        text-align: center;
+      }
+      .back-nav {
+        position: absolute;
+        left: 20px;
+        top: 40px;
+        font-size: 24px;
+      }
+      .avatar {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 3px solid #e8eaed;
+        margin: 0 auto 15px;
+        background: url("https://i.pravatar.cc/150?u=merchant") center/cover;
+      }
+      .merchant-name {
+        font-weight: 600;
+        font-size: 18px;
+      }
+      .merchant-sub {
+        font-size: 13px;
+        color: #5f6368;
+        margin-top: 4px;
+      }
+
+      .amount-display {
+        margin-top: 30px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 48px;
+        font-weight: 700;
+      }
+      .reason-chip {
+        background: #f1f3f4;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-size: 14px;
+        color: #5f6368;
+        display: inline-block;
+        margin-top: 20px;
+      }
+
+      /* Floating Action Button */
+      .fab {
+        position: fixed;
+        right: 25px;
+        bottom: 270px;
+        background: var(--gpay-green);
+        color: white;
+        width: 65px;
+        height: 60px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        box-shadow: 0 8px 15px rgba(39, 174, 96, 0.3);
+        z-index: 10;
+        cursor: pointer;
+      }
+
+      /* Professional Keypad */
+      .keypad {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: #fff;
+        padding-bottom: 30px;
+        border-top: 1px solid #f1f3f4;
+      }
+      .key {
+        padding: 18px;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 500;
+        border: 0.1px solid #f8f9fa;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .key span {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        color: #9aa0a6;
+        margin-top: -2px;
+      }
+      .key:active {
+        background: #f1f3f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="back-nav">←</div>
+    <div class="header">
+      <div class="avatar"></div>
+      <div class="merchant-name">Paying money to Johnsena</div>
+      <div class="merchant-sub">Bank name : Williams smith Johnsena</div>
+
+      <div class="amount-display">₹<span id="amt">0</span></div>
+      <div class="reason-chip">Enter reason</div>
+    </div>
+
+    <div class="fab" onclick="processPay()">→</div>
+
+    <div class="keypad">
+      <div class="key" onclick="tap('1')">1</div>
+      <div class="key" onclick="tap('2')">2<span>ABC</span></div>
+      <div class="key" onclick="tap('3')">3<span>DEF</span></div>
+      <div class="key" onclick="tap('4')">4<span>GHI</span></div>
+      <div class="key" onclick="tap('5')">5<span>JKL</span></div>
+      <div class="key" onclick="tap('6')">6<span>MNO</span></div>
+      <div class="key" onclick="tap('7')">7<span>PQRS</span></div>
+      <div class="key" onclick="tap('8')">8<span>TUV</span></div>
+      <div class="key" onclick="tap('9')">9<span>WXYZ</span></div>
+      <div class="key">.</div>
+      <div class="key" onclick="tap('0')">0</div>
+      <div class="key" onclick="del()">⌫</div>
+    </div>
+
+    <script>
+      const socket = io();
+      let val = "";
+      function tap(n) {
+        if (val.length < 6) val += n;
+        update();
+      }
+      function del() {
+        val = val.slice(0, -1);
+        update();
+      }
+      function update() {
+        document.getElementById("amt").innerText = val || "0";
+      }
+      function processPay() {
+        if (val > 0) {
+          socket.emit("make_payment", { amount: val });
+          document.body.innerHTML = `<div style="background:var(--gpay-green); height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-family:sans-serif;">
+                    <div style="font-size:80px; border:4px solid white; border-radius:50%; width:120px; height:120px; display:flex; align-items:center; justify-content:center; margin-bottom:20px;">✓</div>
+                    <h2>₹${val} Paid</h2>
+                    <p>Payment Successful</p>
+                </div>`;
+        }
+      }
+    </script>
+  </body>
+</html>
