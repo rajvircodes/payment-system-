@@ -33,9 +33,10 @@ app.get("/home", (req, res) =>
 );
 
 io.on("connection", (socket) => {
-  socket.on("make_payment", (data) => {
+  socket.on("make_payment", (data, acknowledge) => {
     // Broadcast payment to index.html so it can redirect to home.html
     io.emit("payment_received", data);
+    if (typeof acknowledge === "function") acknowledge();
   });
 });
 

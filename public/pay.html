@@ -65,6 +65,37 @@
         display: inline-block;
         margin-top: 20px;
       }
+      .payment-error {
+        color: #b3261e;
+        font-size: 14px;
+        margin-top: 16px;
+      }
+      .payment-success {
+        min-height: 100vh;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--gpay-green);
+        color: white;
+        text-align: center;
+      }
+      .success-check {
+        width: 88px;
+        height: 88px;
+        border: 3px solid white;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 48px;
+      }
+      .home-link {
+        margin-top: 12px;
+        color: white;
+        font-weight: 600;
+      }
 
       /* Floating Action Button */
       .fab {
@@ -83,6 +114,12 @@
         box-shadow: 0 8px 15px rgba(39, 174, 96, 0.3);
         z-index: 10;
         cursor: pointer;
+        border: 0;
+        font: inherit;
+      }
+      .fab:disabled {
+        cursor: wait;
+        opacity: 0.7;
       }
 
       /* Professional Keypad */
@@ -125,9 +162,17 @@
 
       <div class="amount-display">₹<span id="amt">0</span></div>
       <div class="reason-chip">Enter reason</div>
+      <p class="payment-error" id="payment-error" role="alert" hidden></p>
     </div>
 
-    <div class="fab" onclick="processPay()">→</div>
+    <button
+      class="fab"
+      type="button"
+      aria-label="Confirm payment"
+      onclick="processPay()"
+    >
+      →
+    </button>
 
     <div class="keypad">
       <div class="key" onclick="tap('1')">1</div>
@@ -147,11 +192,13 @@
     <script>
       const socket = io();
       let val = "";
+      let paymentPending = false;
       function tap(n) {
-        if (val.length < 6) val += n;
+        if (!paymentPending && val.length < 6) val += n;
         update();
       }
       function del() {
+        if (paymentPending) return;
         val = val.slice(0, -1);
         update();
       }
@@ -159,14 +206,36 @@
         document.getElementById("amt").innerText = val || "0";
       }
       function processPay() {
-        if (val > 0) {
-          socket.emit("make_payment", { amount: val });
-          document.body.innerHTML = `<div style="background:var(--gpay-green); height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-family:sans-serif;">
-                    <div style="font-size:80px; border:4px solid white; border-radius:50%; width:120px; height:120px; display:flex; align-items:center; justify-content:center; margin-bottom:20px;">✓</div>
-                    <h2>₹${val} Paid</h2>
-                    <p>Payment Successful</p>
-                </div>`;
-        }
+        if (!Number(val) || paymentPending) return;
+
+        const payButton = document.querySelector(".fab");
+        const paymentError = document.getElementById("payment-error");
+        const amount = val;
+        paymentPending = true;
+        payButton.disabled = true;
+        paymentError.hidden = true;
+
+        socket.timeout(5000).emit("make_payment", { amount }, (error) => {
+          if (error) {
+            paymentPending = false;
+            payButton.disabled = false;
+            paymentError.textContent =
+              "Payment could not be confirmed. Please try again.";
+            paymentError.hidden = false;
+            return;
+          }
+
+          document.body.innerHTML = `
+            <main class="payment-success" role="status">
+              <div class="success-check" aria-hidden="true">✓</div>
+              <h1>₹${amount} paid</h1>
+              <p>Payment successful. Returning to RV's Pay...</p>
+              <a class="home-link" href="/home">Go to homepage</a>
+            </main>`;
+          window.setTimeout(() => {
+            window.location.assign("/home");
+          }, 1800);
+        });
       }
     </script>
   </body>
